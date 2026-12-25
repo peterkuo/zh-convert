@@ -30,25 +30,15 @@
 - 專案含 `.webapp-kit` 與 `docs/WEBAPP-RULES.md` 快照。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
-- **Local 測試清單**：已補登 `webapp-kit/catalog.local`（`"zh-convert": "簡繁轉換"`）；待 `4417` 服務啟動或發布後刷新 `webApps.html`。
-- **GitHub 公開 `webApps` 目錄**：尚未登記（因 GitHub 建倉全域節流冷卻至 `2026-12-25T12:09:28.190Z` / `20:09:28+08:00`，待建倉推送與 Pages 上線後以 `directory-queue` 投遞）。
+- **Local 測試清單**：已登記於 `webapp-kit/catalog.local`（`"zh-convert": "簡繁轉換"`）；收尾當下本機 `127.0.0.1:4417` 服務未啟動，啟動 `node tools/catalog.mjs` 或執行 `node tools/catalog.mjs --refresh` 後即可於 `webApps.html` 顯示。
+- **GitHub 公開 `webApps` 目錄**：已透過 `directory-queue.mjs` 投遞佇列（`id: 57`，`version: v001`，`status: pending`），待 `webApps` 專屬窗口批次 `flush` 並完成首次收錄。
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- 目標儲存庫：`https://github.com/peterkuo/zh-convert`（`main` 根目錄，公開 Pages）。
-- 目標網址：`https://peterkuo.github.io/zh-convert/`。
-- 目前狀態：本機已建立獨立 `main` 分支提交 `v001 · Beta`；遠端尚未建倉，原因為 `webapp-kit/tools/gh-throttle.mjs` 顯示 `createRepository` 冷卻中（`secondary rate limit on voxel-view`，冷卻至 `2026-12-25T12:09:28.190Z`）。
-
-## 一鍵補推與上架指令（冷卻解除後執行）
-```powershell
-cd C:\projects\webApp\webapp-kit
-node tools/gh-throttle.mjs acquire --owner pub-zh-convert --wait 180
-cd C:\projects\webApp\zh-convert
-gh repo create peterkuo/zh-convert --public --description "100% offline Simplified and Traditional Chinese converter with Taiwan phrasing, OpenCC dictionaries, diff highlighting, and SRT support" --homepage "https://peterkuo.github.io/zh-convert/" --source=. --remote=origin --push
-gh api -X POST repos/peterkuo/zh-convert/pages -f "source[branch]=main" -f "source[path]=/"
-cd C:\projects\webApp\webapp-kit
-node tools/publish-app.mjs zh-convert --sync --queue
-node tools/catalog.mjs --refresh
-```
+- 儲存庫：`https://github.com/peterkuo/zh-convert`（公開、`main` 分支）
+- Pages 來源：`main` 根目錄（`/`），`public: true`、`https_enforced: true`
+- 正式網址：`https://peterkuo.github.io/zh-convert/`
+- 已部署紀錄：部署 ID `8843131132`（`state: success`，Pages API `status: "built"`），涵蓋 `v001 · Beta`（程式碼提交 `b3e8fc4d4c1c2b1402926ff483c4abfc3399b369`）。
+- 線上連通性註記：自本機執行 HTTP 檢查時，`peterkuo.github.io` DNS 解析為 `202.39.62.156`（含根站 `https://peterkuo.github.io/` 皆逾時），屬本機網路／DNS 端異常，非部署失敗；GitHub API 已直接確認 `version.js` 為 `const RELEASE = 'v001';` 且 Pages 為 `built`。請於手機行動網路或其他網路開啟正式網址與掃描 QR Code 複核實機畫面。
 
 ## 如何查核線上版本與本機待發布內容
 - 正式站：`https://peterkuo.github.io/zh-convert/version.js`
