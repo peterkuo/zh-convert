@@ -25,8 +25,12 @@ const state = {
   isSrt: false,
   lastOutput: '',
   lastResolved: 's2twp',
-  undoText: null
+  undoText: null,
+  undoFileName: ''
 };
+
+let diffMarkEntries = [];
+let activeDiffIdx = -1;
 
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
 try { choice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
@@ -95,8 +99,16 @@ function renderVersion() {
   node.replaceChildren(document.createTextNode(ver + ' · Beta '), tag);
 }
 
-// Non-shifting Toast with optional Undo action
+// Non-shifting Top Layer Toast with optional Undo action (R098 / R099)
 let toastTimer = null;
+function hideToast() {
+  const toast = el('toast');
+  const undoBtn = el('undoBtn');
+  if (!toast) return;
+  try { toast.hidePopover?.(); } catch {}
+  toast.hidden = true;
+  if (undoBtn) undoBtn.hidden = true;
+}
 function showToast(text, options = {}) {
   const toast = el('toast');
   const msg = el('toastText');
@@ -105,12 +117,16 @@ function showToast(text, options = {}) {
   msg.textContent = text;
   if (undoBtn) undoBtn.hidden = !options.undo;
   toast.hidden = false;
+  try { toast.hidePopover?.(); } catch {}
+  try { toast.showPopover?.(); } catch {}
   clearTimeout(toastTimer);
   const ms = options.duration || (options.undo ? 4200 : 1800);
   toastTimer = setTimeout(() => {
-    toast.hidden = true;
-    if (undoBtn) undoBtn.hidden = true;
-    if (!options.undo) state.undoText = null;
+    hideToast();
+    if (!options.undo) {
+      state.undoText = null;
+      state.undoFileName = '';
+    }
   }, ms);
 }
 
@@ -148,12 +164,16 @@ function translate() {
     el(id).setAttribute('aria-label', t[id]);
   }
   el('pasteBtn').setAttribute('aria-label', t.paste);
+  el('mobilePasteBtn').setAttribute('aria-label', t.paste);
   el('openFileBtn').setAttribute('aria-label', t.openFile);
   el('clearBtn').setAttribute('aria-label', t.clear);
   el('copyBtn').setAttribute('aria-label', t.copy);
+  el('mobileCopyBtn').setAttribute('aria-label', t.copy);
   el('downloadFileBtn').setAttribute('aria-label', t.saveFile);
   el('swapBtn').setAttribute('aria-label', t.swap);
   el('swapBtn').setAttribute('title', t.swap);
+  el('mobileSwapBtn').setAttribute('aria-label', t.swap);
+  el('mobileSwapBtn').setAttribute('title', t.swap);
   el('sourceInput').setAttribute('placeholder', t.sourcePlaceholder);
   el('outputText').setAttribute('placeholder', t.targetPlaceholder);
   el('outputText').setAttribute('aria-label', t.targetLabel);
@@ -226,10 +246,33 @@ el('prefTw2sp').onchange = () => {
   runConversion();
 };
 
-function showInspect(seg) {
+function closeInspect() {
+  if (activeDiffIdx >= 0 && diffMarkEntries[activeDiffIdx]) {
+    diffMarkEntries[activeDiffIdx].mark.classList.remove('is-active');
+  }
+  activeDiffIdx = -1;
+  const box = el('diffInspect');
+  if (box) box.hidden = true;
+}
+
+function showInspectAt(index) {
+  if (!diffMarkEntries.length) return;
+  const total = diffMarkEntries.length;
+  const idx = ((index % total) + total) % total;
+  if (activeDiffIdx >= 0 && diffMarkEntries[activeDiffIdx]) {
+    diffMarkEntries[activeDiffIdx].mark.classList.remove('is-active');
+  }
+  activeDiffIdx = idx;
+  const { seg, mark } = diffMarkEntries[idx];
+  mark.classList.add('is-active');
+  mark.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+
   const box = el('diffInspect');
   if (!box) return;
   const t = tDict();
+
+  const info = document.createElement('div');
+  info.className = 'diff-inspect-info';
   const label = document.createElement('strong');
   label.textContent = seg.kind === 'phrase' ? t.inspectPhrase : t.inspectChar;
   const orig = document.createElement('code');
@@ -238,15 +281,51 @@ function showInspect(seg) {
   arrow.textContent = '→';
   const dst = document.createElement('code');
   dst.textContent = seg.dst;
-  box.replaceChildren(label, orig, arrow, dst);
+  const pos = document.createElement('span');
+  pos.className = 'diff-inspect-pos';
+  pos.dir = 'ltr';
+  pos.textContent = (idx + 1) + ' / ' + total;
+  info.append(label, orig, arrow, dst, pos);
+
+  const nav = document.createElement('div');
+  nav.className = 'diff-inspect-nav';
+  if (total > 1) {
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'diff-nav-btn';
+    prevBtn.textContent = '↑';
+    prevBtn.setAttribute('aria-label', t.diffPrev);
+    prevBtn.title = t.diffPrev;
+    prevBtn.onclick = () => showInspectAt(activeDiffIdx - 1);
+
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'diff-nav-btn';
+    nextBtn.textContent = '↓';
+    nextBtn.setAttribute('aria-label', t.diffNext);
+    nextBtn.title = t.diffNext;
+    nextBtn.onclick = () => showInspectAt(activeDiffIdx + 1);
+    nav.append(prevBtn, nextBtn);
+  }
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'diff-nav-btn';
+  closeBtn.textContent = '×';
+  closeBtn.setAttribute('aria-label', t.close);
+  closeBtn.title = t.close;
+  closeBtn.onclick = closeInspect;
+  nav.append(closeBtn);
+
+  box.replaceChildren(info, nav);
   box.hidden = false;
 }
 
 function renderDiff(segments, outputFallback) {
   const container = el('outputDiff');
   container.replaceChildren();
-  el('diffInspect').hidden = true;
-  if (!segments || !segments.length) return;
+  diffMarkEntries = [];
+  closeInspect();
+  if (!segments || !segments.length) return { truncated: false, marks: 0 };
 
   let marks = 0;
   for (let i = 0; i < segments.length; i++) {
@@ -255,7 +334,7 @@ function renderDiff(segments, outputFallback) {
   if (marks > MAX_DIFF_MARKS) {
     // Fallback to plain selectable text if input is extraordinarily large.
     container.textContent = outputFallback;
-    return;
+    return { truncated: true, marks };
   }
 
   const frag = document.createDocumentFragment();
@@ -272,16 +351,19 @@ function renderDiff(segments, outputFallback) {
     const kindLabel = seg.kind === 'phrase' ? t.inspectPhrase : t.inspectChar;
     mark.title = seg.src + ' → ' + seg.dst + ' (' + kindLabel + ')';
     mark.textContent = seg.dst;
-    mark.onclick = () => showInspect(seg);
+    const entryIndex = diffMarkEntries.length;
+    diffMarkEntries.push({ seg, mark });
+    mark.onclick = () => showInspectAt(entryIndex);
     mark.onkeydown = e => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        showInspect(seg);
+        showInspectAt(entryIndex);
       }
     };
     frag.appendChild(mark);
   }
   container.appendChild(frag);
+  return { truncated: false, marks };
 }
 
 function updateStats(input, output) {
@@ -296,6 +378,7 @@ function runConversion() {
   const input = el('sourceInput').value;
   const t = tDict();
   el('sampleBtn').hidden = input.length > 0;
+  el('clearBtn').hidden = input.length === 0;
 
   if (!converter) {
     showErrorBanner();
@@ -336,16 +419,20 @@ function runConversion() {
   }
 
   const summary = el('diffSummary');
-  if (input && res.segments) {
+  let diffTruncated = false;
+  if (state.diff) {
+    const diffRes = renderDiff(res.segments, res.output);
+    diffTruncated = Boolean(diffRes?.truncated);
+  }
+
+  if (diffTruncated) {
+    summary.textContent = t.diffTooLarge;
+  } else if (input && res.segments) {
     summary.textContent = res.phraseCount > 0
       ? formatMsg(t.diffSummaryPhrase, { n: res.changedCount, p: res.phraseCount })
       : formatMsg(t.diffSummary, { n: res.changedCount });
   } else {
     summary.textContent = '';
-  }
-
-  if (state.diff) {
-    renderDiff(res.segments, res.output);
   }
   updateStats(input, res.output);
 }
@@ -375,7 +462,7 @@ el('sampleBtn').onclick = () => {
   el('sourceInput').focus();
 };
 
-el('pasteBtn').onclick = async () => {
+async function handlePaste() {
   const t = tDict();
   try {
     if (!navigator.clipboard?.readText) throw Error('unavailable');
@@ -389,7 +476,9 @@ el('pasteBtn').onclick = async () => {
     el('sourceInput').focus();
     showToast(t.toastPasteFail);
   }
-};
+}
+el('pasteBtn').onclick = handlePaste;
+el('mobilePasteBtn').onclick = handlePaste;
 
 async function copyTextSafe(text) {
   try {
@@ -423,7 +512,7 @@ async function copyTextSafe(text) {
   }
 }
 
-el('copyBtn').onclick = async () => {
+async function handleCopy() {
   const t = tDict();
   const text = state.lastOutput;
   if (!text) {
@@ -432,17 +521,20 @@ el('copyBtn').onclick = async () => {
   }
   const ok = await copyTextSafe(text);
   showToast(ok ? t.toastCopied : t.toastCopyFail);
-};
+}
+el('copyBtn').onclick = handleCopy;
+el('mobileCopyBtn').onclick = handleCopy;
 
 el('clearBtn').onclick = () => {
   const prev = el('sourceInput').value;
   if (!prev) return;
   state.undoText = prev;
+  state.undoFileName = state.fileName;
   el('sourceInput').value = '';
   state.fileName = '';
   el('fileNameTag').hidden = true;
   el('fileNameTag').textContent = '';
-  el('diffInspect').hidden = true;
+  closeInspect();
   runConversion();
   showToast(tDict().toastCleared, { undo: true });
 };
@@ -450,12 +542,21 @@ el('clearBtn').onclick = () => {
 el('undoBtn').onclick = () => {
   if (state.undoText === null) return;
   el('sourceInput').value = state.undoText;
+  state.fileName = state.undoFileName || '';
+  if (state.fileName) {
+    el('fileNameTag').textContent = state.fileName;
+    el('fileNameTag').hidden = false;
+  } else {
+    el('fileNameTag').textContent = '';
+    el('fileNameTag').hidden = true;
+  }
   state.undoText = null;
+  state.undoFileName = '';
   runConversion();
   showToast(tDict().toastRestored);
 };
 
-el('swapBtn').onclick = () => {
+function handleSwap() {
   const out = state.lastOutput;
   if (!out && !el('sourceInput').value) return;
   el('sourceInput').value = out;
@@ -468,7 +569,9 @@ el('swapBtn').onclick = () => {
   syncControls();
   runConversion();
   showToast(tDict().toastSwapped);
-};
+}
+el('swapBtn').onclick = handleSwap;
+el('mobileSwapBtn').onclick = handleSwap;
 
 // File import / drag-and-drop / export
 function buildExportName() {
@@ -500,7 +603,22 @@ async function loadLocalFile(file) {
     return;
   }
   try {
-    const text = await file.text();
+    const buf = await file.arrayBuffer();
+    let text = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+    if (text.includes('\uFFFD')) {
+      const tryEncodings = state.mode.startsWith('tw2') ? ['big5', 'gb18030'] : ['gb18030', 'big5'];
+      for (const enc of tryEncodings) {
+        try {
+          const candidate = new TextDecoder(enc, { fatal: true }).decode(buf);
+          if (!candidate.includes('\uFFFD')) {
+            text = candidate;
+            break;
+          }
+        } catch {
+          // Fallback to UTF-8 text if encoding unsupported or invalid.
+        }
+      }
+    }
     state.fileName = file.name;
     el('fileNameTag').textContent = file.name;
     el('fileNameTag').hidden = false;
@@ -584,7 +702,7 @@ el('shareBtn').onclick = async () => {
 el('help').onclick = () => dialog.showModal();
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !dialog.open && !el('diffInspect').hidden) {
-    el('diffInspect').hidden = true;
+    closeInspect();
     return;
   }
   const activeTag = document.activeElement?.tagName;

@@ -8,7 +8,7 @@
 
 ## 使用者已確認的偏好、專案例外及原因
 - 2026-12-25 使用者明確全權授權：「自己規劃。git gh 收尾」。
-- 首版採 `v001 · Beta`（`version.js` 為 `const RELEASE = 'v001';`，頁首顯示 `v001 · Beta by TaiOne`）。
+- 首版採 `v001 · Beta`，2026-12-26 依 `docs/REVIEW.md` 自動化校準升級至 `v002 · Beta`（`version.js` 為 `const RELEASE = 'v002';`，頁首顯示 `v002 · Beta by TaiOne`）。
 - R053 分享歸類：純個人即時工具，分享按鈕置於「？」說明頁頂端（`#shareBtn`），絕不夾帶輸入文字。
 - R042 署名與連結：頂列純文字不可點擊 `v001 · Beta by TaiOne`；`?` 底部保留 `feedback` 與 `moreApps`（離線單檔保留並列入白名單）。
 - 歸類：`(C)` 可泛化文字工具，完整支援 18 語系與 `tools/directory-names.json`（不設 `data-region`）。
@@ -49,12 +49,15 @@
 - Google Search Console：未設定（需另行逐案確認）。
 
 ## 已測項目與結果、實機待測項目
-- `node tools/offline.mjs`：PASS，產出 `offline.html`（1,354,731 bytes，內嵌完整詞庫、CSS、MIT 與 Apache-2.0 全文）。
-- `node --test tools/verify.mjs`：**20/20 PASS**（0 fail / 0 skip，涵蓋 18 語系、OpenCC 台灣慣用語 30+ 筆、一簡對多繁、`s2tw`、`tw2sp`、`tw2s`、自動偵測、非 BMP Emoji/Ext-B、diff 不變量、SRT BOM/時間軸/CRLF/標籤保留、SW 隔離、GoatCounter 隱私、離線白名單、歷史封存、孤兒控件）。
+- **2026-12-26 `v002` 審查修繕（依 `docs/REVIEW.md`）**：
+  - 修復 `converter.js` (`runTwoPassesWithDiff`) 實質漏洞：同步檢查第一階段 `p1Spans[sIdx].tag === 'phrase'`，修正 `tw2sp`（T→S）模式詞彙高亮失效與 `phraseCount` 恆為 0 的問題，並於 `tools/verify.mjs` 補上專項回歸測試。
+  - 修復靜默降級與復原狀態：超過 `MAX_DIFF_MARKS`（12,000）時於 `#diffSummary` 顯示明確提示（18 語系）；`#undoBtn` 復原時同步還原 `state.fileName` 與 `#fileNameTag`；`#toast` 升級為 `popover="manual"` Top Layer（R098）。
+  - 單一視覺焦點與手機拇指熱區（R100）：`.mode-btn[aria-pressed="true"]` 改為紙本高反差邊框，將 `#2f5545` 實心主強調色獨留給複製鍵；`#clearBtn` 在輸入框為空時隱藏；手機版縮減頂部 `--top-gap` 並新增底部固定操作列（`#mobileActionBar`：貼上／對調／複製）。
+  - Diff 檢視器與首屏定位：點選 `<mark>` 加上 `.is-active` 框線，`#diffInspect` 補上索引、`↑ / ↓` 上下處跳轉與 `×` 關閉鍵；頁首補上一句極簡定位副標（18 語系）；讀檔新增 Big5 / GB18030 亂碼自動救援。
+- `node tools/offline.mjs`：PASS，已重建 `v002` 單檔 `offline.html`。
+- `node --test tools/verify.mjs`：**20/20 PASS**（0 fail / 0 skip，含新增 `tw2sp` 詞彙 diff 回歸測試與 18 語系完整檢查）。
 - `node ../webapp-kit/tools/stability-lint.mjs zh-convert`：**PASS（0 error, 0 warn）**。
 - `node ../webapp-kit/tools/stability-smoke.mjs zh-convert`：**PASS（5/5 gates）**（clean-load、corrupt-storage、1280×800 / 390×844 / 844×390 零溢位、offline-mode、rapid-clicks）。
-- Headless Edge CDP `file://` 實開 `offline.html`：PASS（0 `console.error`/`pageerror`，`zh-TW` 載入範例→台灣慣用語轉換→差異高亮標記與點選檢視→對調反轉 `tw2sp`→清除與復原→`?` 說明頁分享與授權全文→`390×844` 下 `zh-TW`、`de`、`ar` RTL 皆 `390/390` 零溢位）。
-- 視覺截圖檢視（桌機 `1280×800` 與手機 `390×844`）：已檢視確認紙本質感、對比、圖示線條與版面平衡，並微調手機端 `.header-tools` 右對齊與 `.pane-body` 高度。
 - 實機待測（轉正版前補齊）：iOS Safari 主畫面加入與頂部安全區、Android Chrome 安裝與觸控鍵盤捲動、SRT 實檔下載與跨裝置開啟、5 角色黑盒假人驗貨（Persona QA）。
 
 ## 已知限制與下一步

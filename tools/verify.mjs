@@ -134,6 +134,16 @@ test('OpenCC Taiwan phrases, one-to-many disambiguation, reverse, and diff invar
   assert.equal(conv.convert('这款软件很好用，支持视频缓存。', { mode: 'auto' }).resolvedMode, 's2twp');
   assert.equal(conv.convert('這款軟體很好用，支援影片快取。', { mode: 'auto' }).resolvedMode, 'tw2sp');
   assert.equal(conv.convert('Hello 12345', { mode: 'auto' }).resolvedMode, 's2twp');
+
+  // tw2sp regional phrase diff highlighting regression test (REVIEW.md Bug #1)
+  const tw2spRes = conv.convert('軟體、影片、記憶體、滑鼠、硬碟', { mode: 'tw2sp', diff: true });
+  assert.equal(tw2spRes.output, '软件、视频、内存、鼠标、硬盘');
+  assert.equal(tw2spRes.phraseCount, 5);
+  const phraseSegs = tw2spRes.segments.filter(s => s.kind === 'phrase');
+  assert.deepEqual(
+    phraseSegs.map(s => [s.src, s.dst]),
+    [['軟體', '软件'], ['影片', '视频'], ['記憶體', '内存'], ['滑鼠', '鼠标'], ['硬碟', '硬盘']]
+  );
 });
 
 test('SRT subtitle conversion preserves BOM, indices, timestamps, CRLF, and tags', () => {

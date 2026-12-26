@@ -205,6 +205,9 @@ function createConverter(rawData) {
       let hasPhrase = false;
       for (let sIdx = idx; sIdx <= end; sIdx++) {
         orig += p1Spans[sIdx].src;
+        if (p1Spans[sIdx].tag === 'phrase' && p1Spans[sIdx].src !== p1Spans[sIdx].dst) {
+          hasPhrase = true;
+        }
         for (const m of p2Map[sIdx]) {
           dst += m.dst;
           if (m.tag === 'phrase' && m.src !== m.dst) hasPhrase = true;

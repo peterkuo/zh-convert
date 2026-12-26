@@ -73,10 +73,23 @@ header {
 }
 .brand {
   display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.brand-row {
+  display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 6px 10px;
   min-width: 0;
+}
+.tagline {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  line-height: 1.3;
+  letter-spacing: 0.01em;
 }
 h1 {
   margin: 0;
@@ -174,9 +187,10 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   color: var(--ink);
 }
 .mode-btn[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 0 1px 2px rgba(38, 43, 38, 0.14);
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  box-shadow: 0 1px 2px rgba(38, 43, 38, 0.08);
 }
 .toolbar-right {
   display: flex;
@@ -294,6 +308,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   font-weight: 500;
   white-space: nowrap;
 }
+.icon-btn[hidden] { display: none; }
 .primary-btn {
   background: var(--accent);
   color: var(--accent-ink);
@@ -375,22 +390,55 @@ textarea:focus-visible {
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
 }
-.diff-mark:focus-visible {
+.diff-mark:focus-visible,
+.diff-mark.is-active {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 .diff-inspect {
-  padding: 8px 14px;
+  padding: 6px 12px;
   border-top: 1px solid var(--line);
   background: #f9f3e6;
   font-size: 0.88rem;
   color: var(--ink);
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
 }
 .diff-inspect[hidden] { display: none; }
+.diff-inspect-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.diff-inspect-pos {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.diff-inspect-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+.diff-nav-btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.95rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .diff-inspect code {
   font-family: inherit;
   padding: 1px 6px;
@@ -489,9 +537,17 @@ textarea:focus-visible {
 }
 .drop-card svg { width: 32px; height: 32px; }
 
-/* Non-shifting Toast */
+/* Mobile Thumb Action Bar (hidden on desktop) */
+.mobile-bar {
+  display: none;
+}
+
+/* Non-shifting Top Layer Toast */
 .toast {
   position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
   inset-inline-start: 50%;
   bottom: max(18px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
@@ -683,9 +739,21 @@ footer pre {
 
 /* Mobile & Narrow Viewports */
 @media (max-width: 899px) {
+  :root {
+    --top-gap: 16px;
+  }
+  body {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
   .desk {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
+  }
+  .desk-divider {
+    display: none;
+  }
+  #copyBtn {
+    display: none;
   }
   .pane-body {
     min-height: clamp(148px, 24dvh, 280px);
@@ -708,6 +776,30 @@ footer pre {
     justify-content: flex-end;
   }
   .icon-btn span { font-size: 0.82rem; }
+  .mobile-bar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    background: rgba(244, 241, 234, 0.96);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgba(38, 43, 38, 0.08);
+    backdrop-filter: blur(8px);
+  }
+  .mobile-bar .icon-btn {
+    flex: 0 0 auto;
+  }
+  .mobile-bar .mobile-copy {
+    flex: 1 1 auto;
+    font-weight: 600;
+  }
+  .toast {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (max-width: 480px) {
@@ -742,8 +834,11 @@ footer pre {
   <main>
     <header>
       <div class="brand">
-        <h1 id="appTitle">Chinese Converter</h1>
-        <small id="version" dir="ltr">v001 · Beta <span class="author-tag">by TaiOne</span></small>
+        <div class="brand-row">
+          <h1 id="appTitle">Chinese Converter</h1>
+          <small id="version" dir="ltr">v002 · Beta <span class="author-tag">by TaiOne</span></small>
+        </div>
+        <p id="appTagline" class="tagline" data-text="tagline">100% offline · Taiwan phrasing · SRT</p>
       </div>
       <div class="header-tools">
         <select id="language" aria-label="Language"></select>
@@ -784,7 +879,7 @@ footer pre {
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
               <span data-text="openFile">File</span>
             </button>
-            <button id="clearBtn" class="icon-btn" type="button" aria-label="Clear">
+            <button id="clearBtn" class="icon-btn" type="button" aria-label="Clear" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
               <span data-text="clear">Clear</span>
             </button>
@@ -846,7 +941,21 @@ footer pre {
     </div>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+  <div id="mobileActionBar" class="mobile-bar" role="toolbar" aria-label="Quick actions">
+    <button id="mobilePasteBtn" class="icon-btn" type="button" aria-label="Paste">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+      <span data-text="paste">Paste</span>
+    </button>
+    <button id="mobileSwapBtn" class="icon-btn" type="button" aria-label="Swap input and output">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4"/></svg>
+    </button>
+    <button id="mobileCopyBtn" class="icon-btn primary-btn mobile-copy" type="button" aria-label="Copy">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <span data-text="copy">Copy</span>
+    </button>
+  </div>
+
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
     <span id="toastText"></span>
     <button id="undoBtn" class="undo-btn" type="button" data-text="undo" hidden>Undo</button>
   </div>
@@ -998,7 +1107,7 @@ END OF TERMS AND CONDITIONS</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1007,6 +1116,10 @@ const messages = {
   "en": {
     "name": "English",
     "appTitle": "Chinese Converter",
+    "tagline": "100% offline · Taiwan phrasing · SRT",
+    "diffTooLarge": "Over 12,000 changes — inline marks skipped",
+    "diffPrev": "Previous change",
+    "diffNext": "Next change",
     "modeS2twp": "S → T (Taiwan)",
     "modeTw2sp": "T → S",
     "modeS2tw": "S → T (chars)",
@@ -1095,6 +1208,10 @@ const messages = {
   "zh-TW": {
     "name": "繁體中文",
     "appTitle": "簡繁轉換",
+    "tagline": "本機離線 · 台灣詞彙 · SRT 字幕",
+    "diffTooLarge": "變動超過 12,000 處，已略過逐詞標記",
+    "diffPrev": "上一處差異",
+    "diffNext": "下一處差異",
     "modeS2twp": "簡 → 繁（台灣）",
     "modeTw2sp": "繁 → 簡",
     "modeS2tw": "簡 → 繁（僅轉字）",
@@ -1183,6 +1300,10 @@ const messages = {
   "zh-CN": {
     "name": "简体中文",
     "appTitle": "简繁转换",
+    "tagline": "本地离线 · 台湾词汇 · SRT 字幕",
+    "diffTooLarge": "变动超过 12,000 处，已略过逐词标记",
+    "diffPrev": "上一处差异",
+    "diffNext": "下一处差异",
     "modeS2twp": "简 → 繁（台湾）",
     "modeTw2sp": "繁 → 简",
     "modeS2tw": "简 → 繁（仅转字）",
@@ -1271,6 +1392,10 @@ const messages = {
   "ja": {
     "name": "日本語",
     "appTitle": "簡体・繁体変換",
+    "tagline": "完全オフライン · 台湾語彙 · SRT字幕",
+    "diffTooLarge": "12,000件超の変更のためハイライトを省略",
+    "diffPrev": "前の変更箇所",
+    "diffNext": "次の変更箇所",
     "modeS2twp": "簡 → 繁（台湾）",
     "modeTw2sp": "繁 → 簡",
     "modeS2tw": "簡 → 繁（字のみ）",
@@ -1359,6 +1484,10 @@ const messages = {
   "ko": {
     "name": "한국어",
     "appTitle": "간체·번체 변환",
+    "tagline": "100% 오프라인 · 대만 어휘 · SRT 자막",
+    "diffTooLarge": "12,000곳 초과 변경 — 강조 표시 생략됨",
+    "diffPrev": "이전 변경 사항",
+    "diffNext": "다음 변경 사항",
     "modeS2twp": "간 → 번 (대만)",
     "modeTw2sp": "번 → 간",
     "modeS2tw": "간 → 번 (글자)",
@@ -1447,6 +1576,10 @@ const messages = {
   "es": {
     "name": "Español",
     "appTitle": "Conversor chino",
+    "tagline": "100% sin conexión · Léxico de Taiwán · SRT",
+    "diffTooLarge": "Más de 12 000 cambios — resaltado omitido",
+    "diffPrev": "Cambio anterior",
+    "diffNext": "Siguiente cambio",
     "modeS2twp": "S → T (Taiwán)",
     "modeTw2sp": "T → S",
     "modeS2tw": "S → T (car.)",
@@ -1535,6 +1668,10 @@ const messages = {
   "pt": {
     "name": "Português",
     "appTitle": "Conversor de chinês",
+    "tagline": "100% offline · Termos de Taiwan · SRT",
+    "diffTooLarge": "Mais de 12.000 alterações — destaque omitido",
+    "diffPrev": "Alteração anterior",
+    "diffNext": "Próxima alteração",
     "modeS2twp": "S → T (Taiwan)",
     "modeTw2sp": "T → S",
     "modeS2tw": "S → T (car.)",
@@ -1623,6 +1760,10 @@ const messages = {
   "fr": {
     "name": "Français",
     "appTitle": "Convertisseur chinois",
+    "tagline": "100% hors ligne · Lexique taïwanais · SRT",
+    "diffTooLarge": "Plus de 12 000 changements — surlignage ignoré",
+    "diffPrev": "Modification précédente",
+    "diffNext": "Modification suivante",
     "modeS2twp": "S → T (Taïwan)",
     "modeTw2sp": "T → S",
     "modeS2tw": "S → T (car.)",
@@ -1711,6 +1852,10 @@ const messages = {
   "de": {
     "name": "Deutsch",
     "appTitle": "Chinesisch-Konverter",
+    "tagline": "100% offline · Taiwan-Wortschatz · SRT",
+    "diffTooLarge": "Über 12.000 Änderungen — Markierungen übersprungen",
+    "diffPrev": "Vorherige Änderung",
+    "diffNext": "Nächste Änderung",
     "modeS2twp": "S → T (Taiwan)",
     "modeTw2sp": "T → S",
     "modeS2tw": "S → T (Zeichen)",
@@ -1799,6 +1944,10 @@ const messages = {
   "it": {
     "name": "Italiano",
     "appTitle": "Convertitore cinese",
+    "tagline": "100% offline · Lessico di Taiwan · SRT",
+    "diffTooLarge": "Oltre 12.000 modifiche — evidenziazione omessa",
+    "diffPrev": "Modifica precedente",
+    "diffNext": "Modifica successiva",
     "modeS2twp": "S → T (Taiwan)",
     "modeTw2sp": "T → S",
     "modeS2tw": "S → T (car.)",
@@ -1887,6 +2036,10 @@ const messages = {
   "ru": {
     "name": "Русский",
     "appTitle": "Конвертер китайского",
+    "tagline": "100% офлайн · Лексика Тайваня · SRT",
+    "diffTooLarge": "Более 12 000 изменений — подсветка пропущена",
+    "diffPrev": "Предыдущее изменение",
+    "diffNext": "Следующее изменение",
     "modeS2twp": "Упр → Трад (Тайвань)",
     "modeTw2sp": "Трад → Упр",
     "modeS2tw": "Упр → Трад (знаки)",
@@ -1975,6 +2128,10 @@ const messages = {
   "tr": {
     "name": "Türkçe",
     "appTitle": "Çince Dönüştürücü",
+    "tagline": "%100 çevrimdışı · Tayvan terimleri · SRT",
+    "diffTooLarge": "12.000+ değişiklik — satır içi vurgu atlandı",
+    "diffPrev": "Önceki değişiklik",
+    "diffNext": "Sonraki değişiklik",
     "modeS2twp": "B → G (Tayvan)",
     "modeTw2sp": "G → B",
     "modeS2tw": "B → G (harf)",
@@ -2063,6 +2220,10 @@ const messages = {
   "ar": {
     "name": "العربية",
     "appTitle": "محوّل الصينية",
+    "tagline": "دون إنترنت 100% · مصطلحات تايوان · SRT",
+    "diffTooLarge": "أكثر من 12,000 تغيير — تم تخطي التمييز",
+    "diffPrev": "التغيير السابق",
+    "diffNext": "التغيير التالي",
     "modeS2twp": "مبسّط ← تقليدي (تايوان)",
     "modeTw2sp": "تقليدي ← مبسّط",
     "modeS2tw": "مبسّط ← تقليدي (أحرف)",
@@ -2151,6 +2312,10 @@ const messages = {
   "hi": {
     "name": "हिन्दी",
     "appTitle": "चीनी परिवर्तक",
+    "tagline": "100% ऑफ़लाइन · ताइवान शब्दावली · SRT",
+    "diffTooLarge": "12,000 से अधिक बदलाव — हाइलाइट छोड़ा गया",
+    "diffPrev": "पिछला बदलाव",
+    "diffNext": "अगला बदलाव",
     "modeS2twp": "सरल → पारं. (ताइवान)",
     "modeTw2sp": "पारं. → सरल",
     "modeS2tw": "सरल → पारं. (अक्षर)",
@@ -2239,6 +2404,10 @@ const messages = {
   "bn": {
     "name": "বাংলা",
     "appTitle": "চীনা রূপান্তরকারী",
+    "tagline": "১০০% অফলাইন · তাইওয়ান পরিভাষা · SRT",
+    "diffTooLarge": "১২,০০০+ পরিবর্তন — হাইলাইট বাদ দেওয়া হয়েছে",
+    "diffPrev": "আগের পরিবর্তন",
+    "diffNext": "পরবর্তী পরিবর্তন",
     "modeS2twp": "সরল → প্রথা. (তাইওয়ান)",
     "modeTw2sp": "প্রথা. → সরল",
     "modeS2tw": "সরল → প্রথা. (অক্ষর)",
@@ -2327,6 +2496,10 @@ const messages = {
   "id": {
     "name": "Bahasa Indonesia",
     "appTitle": "Konverter Tionghoa",
+    "tagline": "100% luring · Istilah Taiwan · SRT",
+    "diffTooLarge": "Lebih dari 12.000 perubahan — sorotan dilewati",
+    "diffPrev": "Perubahan sebelumnya",
+    "diffNext": "Perubahan berikutnya",
     "modeS2twp": "S → T (Taiwan)",
     "modeTw2sp": "T → S",
     "modeS2tw": "S → T (aksara)",
@@ -2415,6 +2588,10 @@ const messages = {
   "vi": {
     "name": "Tiếng Việt",
     "appTitle": "Chuyển Giản Phồn",
+    "tagline": "100% ngoại tuyến · Từ vựng Đài Loan · SRT",
+    "diffTooLarge": "Hơn 12.000 thay đổi — đã bỏ qua tô sáng",
+    "diffPrev": "Thay đổi trước",
+    "diffNext": "Thay đổi tiếp theo",
     "modeS2twp": "Giản → Phồn (Đài Loan)",
     "modeTw2sp": "Phồn → Giản",
     "modeS2tw": "Giản → Phồn (chữ)",
@@ -2503,6 +2680,10 @@ const messages = {
   "th": {
     "name": "ไทย",
     "appTitle": "ตัวแปลงจีนตัวย่อ-ตัวเต็ม",
+    "tagline": "ออฟไลน์ 100% · คำศัพท์ไต้หวัน · SRT",
+    "diffTooLarge": "เปลี่ยนเกิน 12,000 จุด — ข้ามการไฮไลต์",
+    "diffPrev": "จุดเปลี่ยนก่อนหน้า",
+    "diffNext": "จุดเปลี่ยนถัดไป",
     "modeS2twp": "ย่อ → เต็ม (ไต้หวัน)",
     "modeTw2sp": "เต็ม → ย่อ",
     "modeS2tw": "ย่อ → เต็ม (อักษร)",
@@ -2845,6 +3026,9 @@ function createConverter(rawData) {
       let hasPhrase = false;
       for (let sIdx = idx; sIdx <= end; sIdx++) {
         orig += p1Spans[sIdx].src;
+        if (p1Spans[sIdx].tag === 'phrase' && p1Spans[sIdx].src !== p1Spans[sIdx].dst) {
+          hasPhrase = true;
+        }
         for (const m of p2Map[sIdx]) {
           dst += m.dst;
           if (m.tag === 'phrase' && m.src !== m.dst) hasPhrase = true;
@@ -3107,8 +3291,12 @@ const state = {
   isSrt: false,
   lastOutput: '',
   lastResolved: 's2twp',
-  undoText: null
+  undoText: null,
+  undoFileName: ''
 };
+
+let diffMarkEntries = [];
+let activeDiffIdx = -1;
 
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
 try { choice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
@@ -3177,8 +3365,16 @@ function renderVersion() {
   node.replaceChildren(document.createTextNode(ver + ' · Beta '), tag);
 }
 
-// Non-shifting Toast with optional Undo action
+// Non-shifting Top Layer Toast with optional Undo action (R098 / R099)
 let toastTimer = null;
+function hideToast() {
+  const toast = el('toast');
+  const undoBtn = el('undoBtn');
+  if (!toast) return;
+  try { toast.hidePopover?.(); } catch {}
+  toast.hidden = true;
+  if (undoBtn) undoBtn.hidden = true;
+}
 function showToast(text, options = {}) {
   const toast = el('toast');
   const msg = el('toastText');
@@ -3187,12 +3383,16 @@ function showToast(text, options = {}) {
   msg.textContent = text;
   if (undoBtn) undoBtn.hidden = !options.undo;
   toast.hidden = false;
+  try { toast.hidePopover?.(); } catch {}
+  try { toast.showPopover?.(); } catch {}
   clearTimeout(toastTimer);
   const ms = options.duration || (options.undo ? 4200 : 1800);
   toastTimer = setTimeout(() => {
-    toast.hidden = true;
-    if (undoBtn) undoBtn.hidden = true;
-    if (!options.undo) state.undoText = null;
+    hideToast();
+    if (!options.undo) {
+      state.undoText = null;
+      state.undoFileName = '';
+    }
   }, ms);
 }
 
@@ -3230,12 +3430,16 @@ function translate() {
     el(id).setAttribute('aria-label', t[id]);
   }
   el('pasteBtn').setAttribute('aria-label', t.paste);
+  el('mobilePasteBtn').setAttribute('aria-label', t.paste);
   el('openFileBtn').setAttribute('aria-label', t.openFile);
   el('clearBtn').setAttribute('aria-label', t.clear);
   el('copyBtn').setAttribute('aria-label', t.copy);
+  el('mobileCopyBtn').setAttribute('aria-label', t.copy);
   el('downloadFileBtn').setAttribute('aria-label', t.saveFile);
   el('swapBtn').setAttribute('aria-label', t.swap);
   el('swapBtn').setAttribute('title', t.swap);
+  el('mobileSwapBtn').setAttribute('aria-label', t.swap);
+  el('mobileSwapBtn').setAttribute('title', t.swap);
   el('sourceInput').setAttribute('placeholder', t.sourcePlaceholder);
   el('outputText').setAttribute('placeholder', t.targetPlaceholder);
   el('outputText').setAttribute('aria-label', t.targetLabel);
@@ -3308,10 +3512,33 @@ el('prefTw2sp').onchange = () => {
   runConversion();
 };
 
-function showInspect(seg) {
+function closeInspect() {
+  if (activeDiffIdx >= 0 && diffMarkEntries[activeDiffIdx]) {
+    diffMarkEntries[activeDiffIdx].mark.classList.remove('is-active');
+  }
+  activeDiffIdx = -1;
+  const box = el('diffInspect');
+  if (box) box.hidden = true;
+}
+
+function showInspectAt(index) {
+  if (!diffMarkEntries.length) return;
+  const total = diffMarkEntries.length;
+  const idx = ((index % total) + total) % total;
+  if (activeDiffIdx >= 0 && diffMarkEntries[activeDiffIdx]) {
+    diffMarkEntries[activeDiffIdx].mark.classList.remove('is-active');
+  }
+  activeDiffIdx = idx;
+  const { seg, mark } = diffMarkEntries[idx];
+  mark.classList.add('is-active');
+  mark.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+
   const box = el('diffInspect');
   if (!box) return;
   const t = tDict();
+
+  const info = document.createElement('div');
+  info.className = 'diff-inspect-info';
   const label = document.createElement('strong');
   label.textContent = seg.kind === 'phrase' ? t.inspectPhrase : t.inspectChar;
   const orig = document.createElement('code');
@@ -3320,15 +3547,51 @@ function showInspect(seg) {
   arrow.textContent = '→';
   const dst = document.createElement('code');
   dst.textContent = seg.dst;
-  box.replaceChildren(label, orig, arrow, dst);
+  const pos = document.createElement('span');
+  pos.className = 'diff-inspect-pos';
+  pos.dir = 'ltr';
+  pos.textContent = (idx + 1) + ' / ' + total;
+  info.append(label, orig, arrow, dst, pos);
+
+  const nav = document.createElement('div');
+  nav.className = 'diff-inspect-nav';
+  if (total > 1) {
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'diff-nav-btn';
+    prevBtn.textContent = '↑';
+    prevBtn.setAttribute('aria-label', t.diffPrev);
+    prevBtn.title = t.diffPrev;
+    prevBtn.onclick = () => showInspectAt(activeDiffIdx - 1);
+
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'diff-nav-btn';
+    nextBtn.textContent = '↓';
+    nextBtn.setAttribute('aria-label', t.diffNext);
+    nextBtn.title = t.diffNext;
+    nextBtn.onclick = () => showInspectAt(activeDiffIdx + 1);
+    nav.append(prevBtn, nextBtn);
+  }
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'diff-nav-btn';
+  closeBtn.textContent = '×';
+  closeBtn.setAttribute('aria-label', t.close);
+  closeBtn.title = t.close;
+  closeBtn.onclick = closeInspect;
+  nav.append(closeBtn);
+
+  box.replaceChildren(info, nav);
   box.hidden = false;
 }
 
 function renderDiff(segments, outputFallback) {
   const container = el('outputDiff');
   container.replaceChildren();
-  el('diffInspect').hidden = true;
-  if (!segments || !segments.length) return;
+  diffMarkEntries = [];
+  closeInspect();
+  if (!segments || !segments.length) return { truncated: false, marks: 0 };
 
   let marks = 0;
   for (let i = 0; i < segments.length; i++) {
@@ -3337,7 +3600,7 @@ function renderDiff(segments, outputFallback) {
   if (marks > MAX_DIFF_MARKS) {
     // Fallback to plain selectable text if input is extraordinarily large.
     container.textContent = outputFallback;
-    return;
+    return { truncated: true, marks };
   }
 
   const frag = document.createDocumentFragment();
@@ -3354,16 +3617,19 @@ function renderDiff(segments, outputFallback) {
     const kindLabel = seg.kind === 'phrase' ? t.inspectPhrase : t.inspectChar;
     mark.title = seg.src + ' → ' + seg.dst + ' (' + kindLabel + ')';
     mark.textContent = seg.dst;
-    mark.onclick = () => showInspect(seg);
+    const entryIndex = diffMarkEntries.length;
+    diffMarkEntries.push({ seg, mark });
+    mark.onclick = () => showInspectAt(entryIndex);
     mark.onkeydown = e => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        showInspect(seg);
+        showInspectAt(entryIndex);
       }
     };
     frag.appendChild(mark);
   }
   container.appendChild(frag);
+  return { truncated: false, marks };
 }
 
 function updateStats(input, output) {
@@ -3378,6 +3644,7 @@ function runConversion() {
   const input = el('sourceInput').value;
   const t = tDict();
   el('sampleBtn').hidden = input.length > 0;
+  el('clearBtn').hidden = input.length === 0;
 
   if (!converter) {
     showErrorBanner();
@@ -3418,16 +3685,20 @@ function runConversion() {
   }
 
   const summary = el('diffSummary');
-  if (input && res.segments) {
+  let diffTruncated = false;
+  if (state.diff) {
+    const diffRes = renderDiff(res.segments, res.output);
+    diffTruncated = Boolean(diffRes?.truncated);
+  }
+
+  if (diffTruncated) {
+    summary.textContent = t.diffTooLarge;
+  } else if (input && res.segments) {
     summary.textContent = res.phraseCount > 0
       ? formatMsg(t.diffSummaryPhrase, { n: res.changedCount, p: res.phraseCount })
       : formatMsg(t.diffSummary, { n: res.changedCount });
   } else {
     summary.textContent = '';
-  }
-
-  if (state.diff) {
-    renderDiff(res.segments, res.output);
   }
   updateStats(input, res.output);
 }
@@ -3457,7 +3728,7 @@ el('sampleBtn').onclick = () => {
   el('sourceInput').focus();
 };
 
-el('pasteBtn').onclick = async () => {
+async function handlePaste() {
   const t = tDict();
   try {
     if (!navigator.clipboard?.readText) throw Error('unavailable');
@@ -3471,7 +3742,9 @@ el('pasteBtn').onclick = async () => {
     el('sourceInput').focus();
     showToast(t.toastPasteFail);
   }
-};
+}
+el('pasteBtn').onclick = handlePaste;
+el('mobilePasteBtn').onclick = handlePaste;
 
 async function copyTextSafe(text) {
   try {
@@ -3505,7 +3778,7 @@ async function copyTextSafe(text) {
   }
 }
 
-el('copyBtn').onclick = async () => {
+async function handleCopy() {
   const t = tDict();
   const text = state.lastOutput;
   if (!text) {
@@ -3514,17 +3787,20 @@ el('copyBtn').onclick = async () => {
   }
   const ok = await copyTextSafe(text);
   showToast(ok ? t.toastCopied : t.toastCopyFail);
-};
+}
+el('copyBtn').onclick = handleCopy;
+el('mobileCopyBtn').onclick = handleCopy;
 
 el('clearBtn').onclick = () => {
   const prev = el('sourceInput').value;
   if (!prev) return;
   state.undoText = prev;
+  state.undoFileName = state.fileName;
   el('sourceInput').value = '';
   state.fileName = '';
   el('fileNameTag').hidden = true;
   el('fileNameTag').textContent = '';
-  el('diffInspect').hidden = true;
+  closeInspect();
   runConversion();
   showToast(tDict().toastCleared, { undo: true });
 };
@@ -3532,12 +3808,21 @@ el('clearBtn').onclick = () => {
 el('undoBtn').onclick = () => {
   if (state.undoText === null) return;
   el('sourceInput').value = state.undoText;
+  state.fileName = state.undoFileName || '';
+  if (state.fileName) {
+    el('fileNameTag').textContent = state.fileName;
+    el('fileNameTag').hidden = false;
+  } else {
+    el('fileNameTag').textContent = '';
+    el('fileNameTag').hidden = true;
+  }
   state.undoText = null;
+  state.undoFileName = '';
   runConversion();
   showToast(tDict().toastRestored);
 };
 
-el('swapBtn').onclick = () => {
+function handleSwap() {
   const out = state.lastOutput;
   if (!out && !el('sourceInput').value) return;
   el('sourceInput').value = out;
@@ -3550,7 +3835,9 @@ el('swapBtn').onclick = () => {
   syncControls();
   runConversion();
   showToast(tDict().toastSwapped);
-};
+}
+el('swapBtn').onclick = handleSwap;
+el('mobileSwapBtn').onclick = handleSwap;
 
 // File import / drag-and-drop / export
 function buildExportName() {
@@ -3582,7 +3869,22 @@ async function loadLocalFile(file) {
     return;
   }
   try {
-    const text = await file.text();
+    const buf = await file.arrayBuffer();
+    let text = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+    if (text.includes('\uFFFD')) {
+      const tryEncodings = state.mode.startsWith('tw2') ? ['big5', 'gb18030'] : ['gb18030', 'big5'];
+      for (const enc of tryEncodings) {
+        try {
+          const candidate = new TextDecoder(enc, { fatal: true }).decode(buf);
+          if (!candidate.includes('\uFFFD')) {
+            text = candidate;
+            break;
+          }
+        } catch {
+          // Fallback to UTF-8 text if encoding unsupported or invalid.
+        }
+      }
+    }
     state.fileName = file.name;
     el('fileNameTag').textContent = file.name;
     el('fileNameTag').hidden = false;
@@ -3666,7 +3968,7 @@ el('shareBtn').onclick = async () => {
 el('help').onclick = () => dialog.showModal();
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !dialog.open && !el('diffInspect').hidden) {
-    el('diffInspect').hidden = true;
+    closeInspect();
     return;
   }
   const activeTag = document.activeElement?.tagName;
