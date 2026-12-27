@@ -65,3 +65,5 @@
 - `opencc-data.js` 約 1.18 MB raw（gzip 約 480 KB），`offline.html` 約 1.35 MB；本機離線開啟與轉換速度極快（初始化約 35 ms）。
 - 若需將 `Beta` 轉為正式版，須完成實機驗收並通過 Persona QA。
 - 連續輸入且無分隔之罕見專有名詞組合（如「台湾台风」）依 OpenCC 官方最長匹配會先切到「台湾台」廣播名詞，屬上游詞庫原生行為。
+
+- 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
